@@ -5,6 +5,7 @@ Start with an issue that describes the user-visible failure mode. Keep the local
 Before opening a pull request:
 
 ```bash
+npm run lint
 npm run test:all
 ```
 

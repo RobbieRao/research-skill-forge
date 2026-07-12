@@ -2,12 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import {
   extractRuleAtoms,
   parseSkillFile,
   validateSkillContent,
 } from "../server/skill-parser.js";
+import { validateSkillDirectory } from "../server/personal-service.js";
 
 test("validates Agent Skills frontmatter and directory naming", () => {
   const content = `---
@@ -59,4 +60,10 @@ description: Review a manuscript and connect each major claim to evidence.
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("the public example personal Skill remains deployable", () => {
+  const example = resolve("examples/personal-skills/research-evidence-auditor");
+  const result = validateSkillDirectory(example);
+  assert.equal(result.valid, true, result.errors.join("; "));
 });
