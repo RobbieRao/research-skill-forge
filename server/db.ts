@@ -6,6 +6,7 @@ export type SqlValue = string | number | bigint | null | Uint8Array;
 
 export class ForgeDatabase {
   readonly db: DatabaseSync;
+  supportsFts5 = false;
 
   constructor(path: string) {
     mkdirSync(dirname(path), { recursive: true });
@@ -85,15 +86,29 @@ export class ForgeDatabase {
       `CREATE TABLE IF NOT EXISTS settings (
         key TEXT PRIMARY KEY, value_json TEXT NOT NULL
       )`,
-      `CREATE VIRTUAL TABLE IF NOT EXISTS skill_search USING fts5(
-        skill_id UNINDEXED, name, description, capabilities
-      )`,
       "CREATE INDEX IF NOT EXISTS skills_source_idx ON skills(source_id)",
       "CREATE INDEX IF NOT EXISTS atoms_skill_idx ON rule_atoms(skill_id)",
       "CREATE INDEX IF NOT EXISTS proposals_status_idx ON fusion_proposals(status)",
       "CREATE INDEX IF NOT EXISTS deployments_skill_idx ON deployments(skill_slug)",
     ];
     for (const statement of statements) this.db.exec(statement);
+    const searchTable = this.db.prepare("SELECT sql FROM sqlite_master WHERE name='skill_search'").get() as { sql?: string } | undefined;
+    if (searchTable) {
+      this.supportsFts5 = /VIRTUAL TABLE.*fts5/i.test(searchTable.sql || "");
+    } else {
+      try {
+        this.db.exec(`CREATE VIRTUAL TABLE skill_search USING fts5(
+          skill_id UNINDEXED, name, description, capabilities
+        )`);
+        this.supportsFts5 = true;
+      } catch {
+        this.db.exec(`CREATE TABLE skill_search (
+          skill_id TEXT PRIMARY KEY, name TEXT NOT NULL, description TEXT NOT NULL,
+          capabilities TEXT NOT NULL
+        )`);
+        this.supportsFts5 = false;
+      }
+    }
   }
 
   run(sql: string, params: SqlValue[] = []) {

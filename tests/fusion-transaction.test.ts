@@ -71,6 +71,8 @@ description: Revise research manuscripts while preserving evidence, citations, n
     assert.equal(source.license, "MIT");
 
     const [skill] = analyzer.listSkills(source.id);
+    db.supportsFts5 = false;
+    assert.equal(analyzer.listSkills(source.id, "editor")[0]?.id, skill.id);
     const proposals = await analyzer.analyze({
       sourceSkillIds: [skill.id],
       targetSkillSlug: "curated-academic-editor",

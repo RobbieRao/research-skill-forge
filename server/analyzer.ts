@@ -93,6 +93,19 @@ export class AnalyzerService {
 
   listSkills(sourceId?: string, query = "", limit = 200, offset = 0) {
     if (query) {
+      if (!this.db.supportsFts5) {
+        const pattern = `%${query.toLowerCase()}%`;
+        const rows = this.db.all<SkillRow>(
+          `SELECT * FROM skills
+           WHERE (lower(name) LIKE ? OR lower(description) LIKE ? OR lower(capabilities_json) LIKE ?)
+           ${sourceId ? "AND source_id=?" : ""}
+           ORDER BY name LIMIT ? OFFSET ?`,
+          sourceId
+            ? [pattern, pattern, pattern, sourceId, limit, offset]
+            : [pattern, pattern, pattern, limit, offset],
+        );
+        return rows.map(skillFromRow);
+      }
       const rows = this.db.all<SkillRow>(
         `SELECT skills.* FROM skill_search JOIN skills ON skills.id=skill_search.skill_id
          WHERE skill_search MATCH ? ${sourceId ? "AND skills.source_id=?" : ""}
