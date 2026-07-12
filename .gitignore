@@ -9,3 +9,4 @@ coverage/
 .wrangler/
 .next/
 .vinext/
+eslint.config [0-9]*.mjs
