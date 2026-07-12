@@ -2,6 +2,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { loadConfig } from "../server/config.js";
 import { ForgeDatabase } from "../server/db.js";
 import { SourceService } from "../server/source-service.js";
@@ -109,7 +110,7 @@ function fail(message: string): never {
 
 function installLaunchAgent() {
   if (process.platform !== "darwin") throw new Error("The automatic service installer currently supports macOS; run rsforge start manually elsewhere.");
-  const projectRoot = resolve(new URL("..", import.meta.url).pathname);
+  const projectRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
   const launchAgents = join(homedir(), "Library", "LaunchAgents");
   mkdirSync(launchAgents, { recursive: true });
   const path = join(launchAgents, "io.research-skill-forge.daemon.plist");
@@ -120,9 +121,14 @@ function installLaunchAgent() {
 <plist version="1.0"><dict>
   <key>Label</key><string>io.research-skill-forge.daemon</string>
   <key>ProgramArguments</key><array>
-    <string>/usr/bin/env</string><string>npx</string><string>tsx</string><string>server/index.ts</string>
+    <string>${escapeXml(process.execPath)}</string>
+    <string>${escapeXml(join(projectRoot, "node_modules", "tsx", "dist", "cli.mjs"))}</string>
+    <string>server/index.ts</string>
   </array>
   <key>WorkingDirectory</key><string>${escapeXml(projectRoot)}</string>
+  <key>EnvironmentVariables</key><dict>
+    <key>NODE_ENV</key><string>production</string>
+  </dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
   <key>StandardOutPath</key><string>${escapeXml(join(logDir, "daemon.log"))}</string>
